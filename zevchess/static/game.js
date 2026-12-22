@@ -50,9 +50,9 @@ import {
 // TODO: get this from environment
 let WEBSOCKET_SERVER_ADDR;
 if (["127.0.0.1:5000", "localhost:8000"].includes(window.location.host)) {
-    WEBSOCKET_SERVER_ADDR = 'ws://0.0.0.0:8081/';
+    WEBSOCKET_SERVER_ADDR = 'ws://127.0.0.1:8081/';
 } else {
-    WEBSOCKET_SERVER_ADDR = 'wss://ws.kindchess.com';
+    WEBSOCKET_SERVER_ADDR = `wss://${window.location.host}/ws`;
 }
 
 // hopefully prevents pinch to zoom

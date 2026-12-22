@@ -31,8 +31,7 @@ VALID_ORIGINS = ("http://localhost:8000", 'http://127.0.0.1:5000')
 
 load_dotenv()
 if os.getenv("KINDCHESS_ENVIRONMENT") == "prod":
-    VALID_ORIGINS = ("https://zevchess-ws.onrender.com",
-                     "https://kindchess.com")
+    VALID_ORIGINS = ("https://chess.averba.ch",)
 
 CONNECTIONS: dict[str, ConnectionStore] = {}
 CONNECTION_WS_STORE_DICT: dict[
@@ -646,7 +645,7 @@ async def main():
 
     async with w.serve( # type: ignore
         handler,
-        host="0.0.0.0",
+        host="127.0.0.1",
         port=8081,
         origins=VALID_ORIGINS,
         process_request=health_check,

@@ -4,3 +4,4 @@ env/
 zevchess/__pycache__/
 .env*
 .vscode/
+kindchess.db*

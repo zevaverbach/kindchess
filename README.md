@@ -8,10 +8,10 @@ related topics.
 # Requirements
 
 ## Production
-- a Redis server 
-- a Postgres instance (with a database called "games")
-- Python 3.11
+- Python 3.11 or newer
 - `./requirements.txt`
+
+Finished games and games in progress are both kept in one SQLite file; there is no database server.
 
 ## Development 
 - all of the above, substituting `requirements-dev.txt` for `requirements.txt`.
@@ -19,16 +19,10 @@ related topics.
   - for testing: `> websocat localhost:8001`
 
 ## Environment Variables
-- DB_USER
-- DB_PASS
-- DB_NAME
-- DB_HOSTNAME
-- REDIS_NAME
-- REDIS_URL
 - KINDCHESS_ENVIRONMENT ("prod"/"local")
+- KINDCHESS_DB (path of the SQLite file, default `kindchess.db`)
 
 # Local Dev Environment
-1) start a local Redis server using default port (`$ redis-server`)
 1) activate the virtual environment (`cd kindchess && source env/bin/activate`)
 1) first time: `$ python init_db.py`
 1) run tests: `$ python -m pytest`
@@ -37,34 +31,26 @@ related topics.
 
 # Deployment
 
-## New Service/Infra
-- create the service in render.com dashboard
-  - associate the `zevchess` env group
-  - use the default `pip install -r requirements.txt`
-  - for web API, `gunicorn -w 2 <or however many> app:application`
-  - for websocket server, `python ws_server.py`
-  - run `python init_db.py`
-    - this could be run locally if you tell it the appropriate DB to connect to
+It runs on zev-app (Hetzner) at https://chess.averba.ch, checked out at `/opt/kindchess` with its venv in `env/`:
+- `kindchess.service`: the web API, `gunicorn -w 2 -b 127.0.0.1:8982 app:application`
+- `kindchess-ws.service`: the websocket server, `python ws_server.py`, on 127.0.0.1:8081
+- both run as the user `kindchess` and share `/var/lib/kindchess/kindchess.db` (`python init_db.py` makes the tables)
+- the Cloudflare tunnel sends `/ws` to the websocket server and everything else to the web API
 
 ## Code Updates
-- simply push to the monorepo, then either wait 1-10 mins to mirror to Github or manually sync (https://code.averba.ch/Zev/zevchess/settings)
+- `sudo git -C /opt/kindchess pull --rebase`, then `sudo systemctl restart kindchess kindchess-ws` (this ends games in progress)
 
 ### Schema Changes
 - if there's a change to `zevchess.GameState.to_db_dict()`'s keys, make sure to re-initialize the DB in order to add those fields. However, once the server is truly in 'production' with more than a few users, it'd be better to a) use DB migrations and b) make sure not to break ongoing games.
 
-- since the ongoing games' states are stored in Redis (schema-less/NoSQL), there aren't any changes needed for attribute changes on `GameState` which don't appear in `to_db_dict()`'s output. Nevertheless, it will be important not to break ongoing games with such changes.
+- since the ongoing games' states are stored as key/value rows (`LiveGames` in `zevchess/db.py`), there aren't any changes needed for attribute changes on `GameState` which don't appear in `to_db_dict()`'s output. Nevertheless, it will be important not to break ongoing games with such changes.
 
 # Testing
 - load testing (TODO as of March 3 2023)
 - unit testing (see `tests/`)
 
 # Cost
-- $382/year as of feb 27 2023
-  - domain $10
-  - postgres $84 (dev $0)
-  - redis $120 (dev $0)
-  - websocket server $84 (dev $0)
-  - web API server $84 (dev $0)
+- nothing beyond the box it shares ($382/year on hosted servers, as of feb 27 2023)
 
 # Roadmap
 Once there's a functional, not-too-buggy web API and web client, I'll load test and profile it 
